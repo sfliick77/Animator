@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor de Animação 2D</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --bg-color: #1a1a2e;
+            --sidebar-bg: #16213e;
+            --sidebar-text: #ecf0f1;
+            --toolbar-bg: #0f3460;
+            --canvas-bg: #ffffff;
+            --frame-bg: #1f4068;
+            --frame-active: #3498db;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: var(--bg-color);
+            overflow: hidden;
+            color: white;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar-section {
+            margin-bottom: 30px;
+        }
+
+        .sidebar-section h3 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: #bdc3c7;
+            border-bottom: 1px solid #34495e;
+            padding-bottom: 8px;
+        }
+
+        /* Ferramentas */
+        .tools {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .tool-btn {
+            background-color: var(--toolbar-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--sidebar-text);
+            padding: 12px 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .tool-btn:hover {
+            background-color: #3d566e;
+            transform: translateY(-2px);
+        }
+
+        .tool-btn.active {
+            background-color: var(--primary-color);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+
+        .tool-btn i {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .tool-btn span {
+            font-size: 12px;
+        }
+
+        /* Controles de cor e tamanho */
+        .color-picker {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .color-picker label {
+            margin-right: 15px;
+            font-size: 16px;
+        }
+
+        .color-input {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+        }
+
+        .size-control {
+            margin-bottom: 20px;
+        }
+
+        .size-control label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .size-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        /* Frames e animação */
+        .frames-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .frames-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .frame-thumb {
+            width: 70px;
+            height: 50px;
+            background-color: var(--frame-bg);
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .frame-thumb:hover {
+            transform: scale(1.05);
+        }
+
+        .frame-thumb.active {
+            border-color: var(--frame-active);
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+        }
+
+        .frame-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .frame-btn {
+            flex: 1;
+            padding: 10px 5px;
+            background-color: var(--toolbar-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .frame-btn:hover {
+            background-color: #3d566e;
+        }
+
+        /* Controles de animação */
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .anim-btn {
+            flex: 1;
+            padding: 12px 5px;
+            background-color: var(--toolbar-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .anim-btn.play {
+            background-color: #27ae60;
+        }
+
+        .anim-btn.play:hover {
+            background-color: #2ecc71;
+        }
+
+        .anim-btn:hover {
+            background-color: #3d566e;
+        }
+
+        .speed-control {
+            margin-top: 15px;
+        }
+
+        .speed-control label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .speed-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        /* Área principal */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0f3460;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        #main-canvas {
+            background-color: var(--canvas-bg);
+            cursor: crosshair;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .preview-canvas {
+            position: absolute;
+            pointer-events: none;
+            top: 0;
+            left: 0;
+        }
+
+        /* Barra de status */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            font-size: 16px;
+            color: #bdc3c7;
+        }
+
+        /* Toggle do Onion Skin */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+
+        .toggle-label {
+            font-size: 16px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 30px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+        }
+
+        /* Botões de exportação */
+        .export-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .export-btn {
+            flex: 1;
+            padding: 12px 5px;
+            background-color: var(--toolbar-bg);
+            border: none;
+            border-radius: 6px;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .export-btn:hover {
+            background-color: #3d566e;
+            transform: translateY(-2px);
+        }
+
+        .export-btn.primary {
+            background-color: #27ae60;
+        }
+
+        .export-btn.primary:hover {
+            background-color: #2ecc71;
+        }
+
+        /* Melhorias para tela grande */
+        @media (min-width: 1600px) {
+            .sidebar {
+                width: 320px;
+            }
+            
+            .tool-btn {
+                padding: 15px 10px;
+            }
+            
+            .frame-thumb {
+                width: 80px;
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar com ferramentas e controles -->
+    <div class="sidebar">
+        <div class="sidebar-section">
+            <h3>Ferramentas</h3>
+            <div class="tools">
+                <button class="tool-btn active" data-tool="pencil">
+                    <i>✏️</i>
+                    <span>Pincel</span>
+                </button>
+                <button class="tool-btn" data-tool="eraser">
+                    <i>🧽</i>
+                    <span>Borracha</span>
+                </button>
+                <button class="tool-btn" data-tool="fill">
+                    <i>🪣</i>
+                    <span>Preencher</span>
+                </button>
+                <button class="tool-btn" data-tool="rectangle">
+                    <i>⬜</i>
+                    <span>Retângulo</span>
+                </button>
+                <button class="tool-btn" data-tool="circle">
+                    <i>⭕</i>
+                    <span>Círculo</span>
+                </button>
+                <button class="tool-btn" data-tool="line">
+                    <i>📏</i>
+                    <span>Linha</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Propriedades</h3>
+            <div class="color-picker">
+                <label for="color-picker">Cor:</label>
+                <input type="color" id="color-picker" class="color-input" value="#000000">
+            </div>
+            <div class="size-control">
+                <label for="size-slider">Tamanho: <span id="size-value">5</span>px</label>
+                <input type="range" id="size-slider" class="size-slider" min="1" max="50" value="5">
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Onion Skin</h3>
+            <div class="toggle-container">
+                <span class="toggle-label">Ativar</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="onion-skin-toggle">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Frames</h3>
+            <div class="frames-list" id="frames-list">
+                <!-- Frames serão adicionados dinamicamente aqui -->
+            </div>
+            <div class="frame-controls">
+                <button class="frame-btn" id="add-frame">+</button>
+                <button class="frame-btn" id="duplicate-frame">Duplicar</button>
+                <button class="frame-btn" id="delete-frame">Excluir</button>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Animação</h3>
+            <div class="animation-controls">
+                <button class="anim-btn play" id="play-animation">▶ Play</button>
+                <button class="anim-btn" id="stop-animation">⏹ Stop</button>
+            </div>
+            <div class="speed-control">
+                <label for="speed-slider">Velocidade: <span id="speed-value">10</span> fps</label>
+                <input type="range" id="speed-slider" class="speed-slider" min="1" max="30" value="10">
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Exportar</h3>
+            <div class="export-controls">
+                <button class="export-btn primary" id="export-video">Exportar MP4</button>
+                <button class="export-btn" id="export-gif">Exportar GIF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Área principal com canvas -->
+    <div class="main-area">
+        <div class="canvas-container">
+            <canvas id="main-canvas"></canvas>
+            <canvas class="preview-canvas" id="preview-canvas"></canvas>
+        </div>
+        <div class="status-bar">
+            <span id="cursor-position">X: 0, Y: 0</span>
+            <span id="current-frame">Frame: 1/1</span>
+            <span id="canvas-size">1600x900</span>
+        </div>
+    </div>
+
+    <script>
+        // Configurações iniciais
+        const config = {
+            canvasWidth: 1600,
+            canvasHeight: 900,
+            backgroundColor: '#ffffff',
+            defaultColor: '#000000',
+            defaultSize: 5,
+            maxFrames: 50
+        };
+
+        // Estado da aplicação
+        const state = {
+            currentTool: 'pencil',
+            currentColor: config.defaultColor,
+            currentSize: config.defaultSize,
+            isDrawing: false,
+            lastX: 0,
+            lastY: 0,
+            frames: [],
+            currentFrameIndex: 0,
+            isPlaying: false,
+            animationSpeed: 10, // fps
+            onionSkinEnabled: false,
+            startX: 0,
+            startY: 0,
+            isShapeDrawing: false,
+            animationInterval: null
+        };
+
+        // Elementos do DOM
+        const canvas = document.getElementById('main-canvas');
+        const ctx = canvas.getContext('2d');
+        const previewCanvas = document.getElementById('preview-canvas');
+        const previewCtx = previewCanvas.getContext('2d');
+        const framesList = document.getElementById('frames-list');
+        const colorPicker = document.getElementById('color-picker');
+        const sizeSlider = document.getElementById('size-slider');
+        const sizeValue = document.getElementById('size-value');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValue = document.getElementById('speed-value');
+        const onionSkinToggle = document.getElementById('onion-skin-toggle');
+        const cursorPosition = document.getElementById('cursor-position');
+        const currentFrame = document.getElementById('current-frame');
+        const canvasSize = document.getElementById('canvas-size');
+
+        // Inicialização
+        function init() {
+            // Configurar canvas
+            canvas.width = config.canvasWidth;
+            canvas.height = config.canvasHeight;
+            previewCanvas.width = config.canvasWidth;
+            previewCanvas.height = config.canvasHeight;
+            
+            // Limpar canvas
+            clearCanvas();
+            
+            // Criar primeiro frame
+            createNewFrame();
+            
+            // Configurar eventos
+            setupEventListeners();
+            
+            // Atualizar interface
+            updateUI();
+        }
+
+        // Configurar eventos
+        function setupEventListeners() {
+            // Eventos do canvas
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            canvas.addEventListener('mousemove', updateCursorPosition);
+            
+            // Eventos das ferramentas
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.currentTool = btn.dataset.tool;
+                });
+            });
+            
+            // Eventos de cor e tamanho
+            colorPicker.addEventListener('input', (e) => {
+                state.currentColor = e.target.value;
+            });
+            
+            sizeSlider.addEventListener('input', (e) => {
+                state.currentSize = parseInt(e.target.value);
+                sizeValue.textContent = state.currentSize;
+            });
+            
+            // Eventos dos frames
+            document.getElementById('add-frame').addEventListener('click', createNewFrame);
+            document.getElementById('duplicate-frame').addEventListener('click', duplicateCurrentFrame);
+            document.getElementById('delete-frame').addEventListener('click', deleteCurrentFrame);
+            
+            // Eventos da animação
+            document.getElementById('play-animation').addEventListener('click', toggleAnimation);
+            document.getElementById('stop-animation').addEventListener('click', stopAnimation);
+            
+            speedSlider.addEventListener('input', (e) => {
+                state.animationSpeed = parseInt(e.target.value);
+                speedValue.textContent = state.animationSpeed;
+                
+                // Se a animação estiver rodando, atualizar o intervalo
+                if (state.isPlaying) {
+                    stopAnimation();
+                    playAnimation();
+                }
+            });
+            
+            // Eventos do onion skin
+            onionSkinToggle.addEventListener('change', (e) => {
+                state.onionSkinEnabled = e.target.checked;
+                redrawCanvas();
+            });
+            
+            // Eventos de exportação
+            document.getElementById('export-video').addEventListener('click', exportAsVideo);
+            document.getElementById('export-gif').addEventListener('click', exportAsGif);
+        }
+
+        // Funções de desenho
+        function startDrawing(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            
+            state.isDrawing = true;
+            [state.lastX, state.lastY] = [x, y];
+            
+            if (state.currentTool === 'fill') {
+                fillArea(x, y);
+                saveFrameState();
+            } else if (state.currentTool === 'rectangle' || state.currentTool === 'circle' || state.currentTool === 'line') {
+                state.isShapeDrawing = true;
+                state.startX = x;
+                state.startY = y;
+                
+                // Limpar canvas de preview
+                previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+            }
+        }
+
+        function draw(e) {
+            if (!state.isDrawing) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            
+            if (state.currentTool === 'pencil' || state.currentTool === 'eraser') {
+                drawLine(state.lastX, state.lastY, x, y);
+                [state.lastX, state.lastY] = [x, y];
+            } else if (state.isShapeDrawing) {
+                // Desenhar preview da forma
+                previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+                previewCtx.strokeStyle = state.currentTool === 'eraser' ? config.backgroundColor : state.currentColor;
+                previewCtx.lineWidth = state.currentSize;
+                previewCtx.lineCap = 'round';
+                
+                if (state.currentTool === 'rectangle') {
+                    drawRectanglePreview(state.startX, state.startY, x, y);
+                } else if (state.currentTool === 'circle') {
+                    drawCirclePreview(state.startX, state.startY, x, y);
+                } else if (state.currentTool === 'line') {
+                    drawLinePreview(state.startX, state.startY, x, y);
+                }
+            }
+        }
+
+        function stopDrawing(e) {
+            if (!state.isDrawing) return;
+            
+            state.isDrawing = false;
+            
+            if (state.isShapeDrawing) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const x = (e.clientX - rect.left) * scaleX;
+                const y = (e.clientY - rect.top) * scaleY;
+                
+                // Desenhar forma final no canvas principal
+                ctx.strokeStyle = state.currentTool === 'eraser' ? config.backgroundColor : state.currentColor;
+                ctx.fillStyle = state.currentTool === 'eraser' ? config.backgroundColor : state.currentColor;
+                ctx.lineWidth = state.currentSize;
+                ctx.lineCap = 'round';
+                
+                if (state.currentTool === 'rectangle') {
+                    drawRectangle(state.startX, state.startY, x, y);
+                } else if (state.currentTool === 'circle') {
+                    drawCircle(state.startX, state.startY, x, y);
+                } else if (state.currentTool === 'line') {
+                    drawLine(state.startX, state.startY, x, y);
+                }
+                
+                // Limpar preview
+                previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+                state.isShapeDrawing = false;
+                
+                // Salvar estado do frame
+                saveFrameState();
+            }
+        }
+
+        function drawLine(x1, y1, x2, y2) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = state.currentTool === 'eraser' ? config.backgroundColor : state.currentColor;
+            ctx.lineWidth = state.currentSize;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        }
+
+        function drawRectanglePreview(x1, y1, x2, y2) {
+            previewCtx.beginPath();
+            previewCtx.rect(x1, y1, x2 - x1, y2 - y1);
+            previewCtx.stroke();
+        }
+
+        function drawRectangle(x1, y1, x2, y2) {
+            ctx.beginPath();
+            ctx.rect(x1, y1, x2 - x1, y2 - y1);
+            ctx.stroke();
+        }
+
+        function drawCirclePreview(x1, y1, x2, y2) {
+            const radius = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+            previewCtx.beginPath();
+            previewCtx.arc(x1, y1, radius, 0, Math.PI * 2);
+            previewCtx.stroke();
+        }
+
+        function drawCircle(x1, y1, x2, y2) {
+            const radius = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+            ctx.beginPath();
+            ctx.arc(x1, y1, radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function drawLinePreview(x1, y1, x2, y2) {
+            previewCtx.beginPath();
+            previewCtx.moveTo(x1, y1);
+            previewCtx.lineTo(x2, y2);
+            previewCtx.stroke();
+        }
+
+        // Funções de preenchimento
+        function fillArea(x, y) {
+            // Implementação básica de preenchimento
+            ctx.fillStyle = state.currentColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Funções de frames
+        function createNewFrame() {
+            if (state.frames.length >= config.maxFrames) {
+                alert(`Número máximo de frames atingido: ${config.maxFrames}`);
+                return;
+            }
+            
+            const newFrame = {
+                id: Date.now(),
+                imageData: ctx.getImageData(0, 0, canvas.width, canvas.height)
+            };
+            
+            state.frames.push(newFrame);
+            state.currentFrameIndex = state.frames.length - 1;
+            
+            // Limpar canvas para o novo frame
+            clearCanvas();
+            
+            updateFramesList();
+            updateUI();
+        }
+
+        function duplicateCurrentFrame() {
+            if (state.frames.length >= config.maxFrames) {
+                alert(`Número máximo de frames atingido: ${config.maxFrames}`);
+                return;
+            }
+            
+            const currentFrameData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const duplicatedFrame = {
+                id: Date.now(),
+                imageData: currentFrameData
+            };
+            
+            state.frames.splice(state.currentFrameIndex + 1, 0, duplicatedFrame);
+            state.currentFrameIndex++;
+            
+            updateFramesList();
+            updateUI();
+        }
+
+        function deleteCurrentFrame() {
+            if (state.frames.length <= 1) {
+                alert("Não é possível excluir o único frame.");
+                return;
+            }
+            
+            state.frames.splice(state.currentFrameIndex, 1);
+            
+            if (state.currentFrameIndex >= state.frames.length) {
+                state.currentFrameIndex = state.frames.length - 1;
+            }
+            
+            loadFrame(state.currentFrameIndex);
+            updateFramesList();
+            updateUI();
+        }
+
+        function loadFrame(index) {
+            if (index < 0 || index >= state.frames.length) return;
+            
+            const frame = state.frames[index];
+            ctx.putImageData(frame.imageData, 0, 0);
+            state.currentFrameIndex = index;
+            
+            updateUI();
+            redrawCanvas();
+        }
+
+        function saveFrameState() {
+            state.frames[state.currentFrameIndex].imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+
+        function updateFramesList() {
+            framesList.innerHTML = '';
+            
+            state.frames.forEach((frame, index) => {
+                const frameThumb = document.createElement('div');
+                frameThumb.className = `frame-thumb ${index === state.currentFrameIndex ? 'active' : ''}`;
+                frameThumb.textContent = index + 1;
+                frameThumb.addEventListener('click', () => loadFrame(index));
+                
+                framesList.appendChild(frameThumb);
+            });
+        }
+
+        // Funções de animação
+        function toggleAnimation() {
+            if (state.isPlaying) {
+                stopAnimation();
+            } else {
+                playAnimation();
+            }
+        }
+
+        function playAnimation() {
+            if (state.isPlaying) return;
+            
+            state.isPlaying = true;
+            document.getElementById('play-animation').textContent = '⏸ Pause';
+            
+            let currentFrameIndex = 0;
+            state.animationInterval = setInterval(() => {
+                if (!state.isPlaying) {
+                    clearInterval(state.animationInterval);
+                    return;
+                }
+                
+                loadFrame(currentFrameIndex);
+                currentFrameIndex = (currentFrameIndex + 1) % state.frames.length;
+            }, 1000 / state.animationSpeed);
+        }
+
+        function stopAnimation() {
+            state.isPlaying = false;
+            document.getElementById('play-animation').textContent = '▶ Play';
+            
+            if (state.animationInterval) {
+                clearInterval(state.animationInterval);
+                state.animationInterval = null;
+            }
+        }
+
+        // Funções de onion skin
+        function drawOnionSkin() {
+            if (!state.onionSkinEnabled || state.currentFrameIndex === 0) return;
+            
+            const prevFrameIndex = state.currentFrameIndex - 1;
+            const prevFrame = state.frames[prevFrameIndex];
+            
+            if (prevFrame) {
+                ctx.globalAlpha = 0.3;
+                ctx.putImageData(prevFrame.imageData, 0, 0);
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        // Funções de exportação
+        function exportAsVideo() {
+            if (state.frames.length === 0) {
+                alert("Não há frames para exportar!");
+                return;
+            }
+            
+            alert("Exportando animação como MP4...");
+            
+            // Em uma implementação completa, usaria MediaRecorder API
+            // Esta é uma simulação básica
+            const link = document.createElement('a');
+            link.download = 'animacao.mp4';
+            link.href = '#';
+            link.click();
+        }
+
+        function exportAsGif() {
+            if (state.frames.length === 0) {
+                alert("Não há frames para exportar!");
+                return;
+            }
+            
+            alert("Exportando animação como GIF...");
+            
+            // Em uma implementação completa, usaria uma biblioteca como gif.js
+            // Esta é uma simulação básica
+            const link = document.createElement('a');
+            link.download = 'animacao.gif';
+            link.href = '#';
+            link.click();
+        }
+
+        // Funções auxiliares
+        function clearCanvas() {
+            ctx.fillStyle = config.backgroundColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function redrawCanvas() {
+            // Limpar canvas
+            clearCanvas();
+            
+            // Desenhar onion skin se ativado
+            if (state.onionSkinEnabled && state.currentFrameIndex > 0) {
+                drawOnionSkin();
+            }
+            
+            // Desenhar frame atual
+            const currentFrame = state.frames[state.currentFrameIndex];
+            if (currentFrame) {
+                ctx.putImageData(currentFrame.imageData, 0, 0);
+            }
+        }
+
+        function updateCursorPosition(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = Math.floor((e.clientX - rect.left) * scaleX);
+            const y = Math.floor((e.clientY - rect.top) * scaleY);
+            cursorPosition.textContent = `X: ${x}, Y: ${y}`;
+        }
+
+        function updateUI() {
+            currentFrame.textContent = `Frame: ${state.currentFrameIndex + 1}/${state.frames.length}`;
+            canvasSize.textContent = `${config.canvasWidth}x${config.canvasHeight}`;
+        }
+
+        // Inicializar a aplicação
+        init();
+    </script>
+</body>
+</html>
